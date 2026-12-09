@@ -1,0 +1,35 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Siapkan sumber
+        run: |
+          if [ -f nova-ai.zip ]; then
+            mkdir -p _src && unzip -q -o nova-ai.zip -d _src
+            SETTINGS=$(find _src -name settings.gradle.kts | head -n 1)
+            echo "SRC=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+          else
+            echo "SRC=." >> "$GITHUB_ENV"
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Build debug APK
+        run: |
+          cd "$SRC"
+          gradle assembleDebug --no-daemon --stacktrace
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/out/NovaAI-debug.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NovaAI-debug-apk
+          path: out/NovaAI-debug.apk
